@@ -74,11 +74,11 @@ object Book {
         Recipe("longroad", Cat.ELIXIR, mapOf("stone" to 3, "mist" to 1), 0, "Отвар долгой дороги", "Long road brew",
             "Три следующие поездки растят зверя в полтора раза быстрее", "The next three rides grow your beast half as fast again", "pot_longroad"),
 
-        Recipe("awaken1", Cat.AWAKEN, mapOf("spark" to 2, "dawn" to 1), 100, "Искра пробуждения", "Spark of awakening",
+        Recipe("awaken1", Cat.AWAKEN, mapOf("spark" to 2, "dawn" to 1), 80, "Искра пробуждения", "Spark of awakening",
             "Детёныш становится юным зверем", "A baby grows into a young beast", "pot_awaken1"),
-        Recipe("awaken2", Cat.AWAKEN, mapOf("moon" to 2, "wax" to 2, "stone" to 2), 300, "Сердце зверя", "Beast's heart",
+        Recipe("awaken2", Cat.AWAKEN, mapOf("moon" to 2, "wax" to 2, "stone" to 2), 200, "Сердце зверя", "Beast's heart",
             "Юный зверь становится взрослым", "A young beast grows up", "pot_awaken2"),
-        Recipe("awaken3", Cat.AWAKEN, mapOf("shard" to 3, "dawn" to 2, "wind" to 3), 800, "Древняя кровь", "Ancient blood",
+        Recipe("awaken3", Cat.AWAKEN, mapOf("shard" to 3, "dawn" to 2, "wind" to 3), 500, "Древняя кровь", "Ancient blood",
             "Взрослый зверь становится древним", "A grown beast becomes ancient", "pot_awaken3"),
 
         Recipe("w_grove", Cat.WARD, mapOf("resin" to 3, "dawn" to 1), 150, "Священная роща", "Sacred grove",

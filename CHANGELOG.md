@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.0] - 2026-11-29
+
+### Changed
+- **A friend's thanks (#10).** A spirit given its gift once more no longer hands back more of the gift's own ingredient: it gives 40 power and two of each of the two ingredients you're shortest of among those the gift doesn't use. The spirit's card says which beforehand.
+- **Beasts awaken sooner, and the way is shown (#9).** Stages need 20, 80 and 300 km (were 25, 120, 500), the potions 80, 200 and 500 power (were 100, 300, 800). The awakening recipe is told once the beast is ready – no longer a find left to chance in the cauldron – and the stable shows the potion's ingredients with what you have, where each is found, and the power it takes, so it can be gathered while the beast grows.
+
+<!-- tg
+Духи теперь благодарят за подарок тем, чего у вас меньше всего, а не тем же ингредиентом
+Звери пробуждаются быстрее, а в конюшне видно, что нужно для зелья и где это взять; рецепт открывается сам, когда зверь готов
+-->
+
 ## [1.4.0] - 2026-11-26
 
 ### Added

@@ -30,7 +30,8 @@ class Trait(val id: String, val ru: String, val en: String, val doesRu: String, 
 
 object Mounts {
     /** Kilometres to be ready for the next stage (and an awakening potion). */
-    val NEED = listOf(25.0, 120.0, 500.0)
+    // gentler steps (#9): the second awakening took weeks of rides, the third months
+    val NEED = listOf(20.0, 80.0, 300.0)
     val AWAKEN = listOf("awaken1", "awaken2", "awaken3")
 
     fun stageName(s: Int) = when (s) { 0 -> tr("детёныш", "baby"); 1 -> tr("юный", "young"); 2 -> tr("взрослый", "grown"); else -> tr("древний", "ancient") }

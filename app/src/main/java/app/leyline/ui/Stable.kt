@@ -91,10 +91,13 @@ fun Stable(s: State, open: (Over) -> Unit) {
                         style = T.smallB, modifier = Modifier.weight(1f).clickable { open(Over.Recipe(p)) })
                     if (have) Btn(tr("Пробудить", "Awaken"), small = true) { g.awaken(sel) }
                 }
+                if (!have) AwakenPath(s, p)
             } else {
                 Meter(Mounts.progress(m), color = C.teal)
                 Text(tr("До пробуждения ещё ${fmt1(Mounts.NEED[m.stage] - m.km)} км. Растёт в поездках: ${Ride.entries.filter { it.beast == beast }.joinToString(", ") { it.ru.lowercase() }}.",
                     "${fmt1(Mounts.NEED[m.stage] - m.km)} km more to awakening. Grows on rides: ${Ride.entries.filter { it.beast == beast }.joinToString(", ") { it.en.lowercase() }}."), style = T.tiny, modifier = Modifier.padding(top = 3.dp))
+                // what to gather meanwhile, so the potion is ready when the kilometres are (#9)
+                AwakenPath(s, Mounts.AWAKEN[m.stage])
             }
             Ornament()
             Text(tr("Черты", "Traits"), style = T.h3)
@@ -113,5 +116,31 @@ fun Stable(s: State, open: (Over) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+/**
+ * The way to an awakening, step by step (#9): the potion's ingredients with what's in the bag and where each is
+ * found, and the power it takes. The recipe itself is told once the beast is ready.
+ */
+@Composable
+private fun AwakenPath(s: app.leyline.data.State, id: String) {
+    val r = Book.recipe(id)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).background(C.paper2).padding(8.dp)) {
+        Text(tr("Зелье «${r.ru}»", "The potion «${r.en}»") + if (id in s.known) "" else tr(" – рецепт откроется, когда зверь будет готов", " – its recipe opens when the beast is ready"),
+            style = T.smallB)
+        r.needs.forEach { (k, n) ->
+            val ing = Book.ing(k); val got = s.has(k)
+            Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Pic(ing.pic, Modifier.size(22.dp)); Spacer(Modifier.width(6.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("${ing.name}: ${minOf(got, n)}/$n" + if (got >= n) " ✓" else "", style = T.tiny.copy(color = if (got >= n) C.teal else C.ink))
+                    if (got < n) Text(ing.how, style = T.tiny)
+                }
+            }
+        }
+        if (r.power > 0) Text(tr("Сила: ${minOf(s.power, r.power)}/${r.power}", "Power: ${minOf(s.power, r.power)}/${r.power}") + if (s.power >= r.power) " ✓" else tr(" – копится от километров", " – it comes from kilometres"),
+            style = T.tiny.copy(color = if (s.power >= r.power) C.teal else C.ink), modifier = Modifier.padding(top = 3.dp))
     }
 }

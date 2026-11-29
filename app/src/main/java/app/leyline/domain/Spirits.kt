@@ -109,10 +109,22 @@ object Spirits {
      * What a friend gives for its gift brewed once more: a little power and a handful of its ingredient. The gift
      * takes about three of that ingredient and one other, so it is a small trade, never a way to breed ingredients.
      */
-    val OFFER = 40 to 4
+    val OFFER = 40 to 2
 
-    fun offerLine(sp: Spirit) = tr("Подношение: +${OFFER.first} силы и ${Book.ing(sp.ing).ru.lowercase()} ×${OFFER.second}",
-        "Offering: +${OFFER.first} power and ${Book.ing(sp.ing).en.lowercase()} ×${OFFER.second}")
+    /**
+     * What a friend gives back (#10): not the gift's own ingredient (it handed back one more of what the gift took,
+     * which felt odd), but the two the merchant of the cauldron is shortest of among those the gift doesn't use –
+     * the sky's, the star shards, the pale lilies are the usual ones – two of each.
+     */
+    fun offerGoods(s: app.leyline.data.State, sp: Spirit): List<String> {
+        val used = Book.recipe(sp.gift).needs.keys
+        return Book.ingredients.map { it.id }.filter { it !in used }.sortedWith(compareBy({ s.has(it) }, { it })).take(2)
+    }
+
+    fun offerLine(s: app.leyline.data.State, sp: Spirit) = offerGoods(s, sp).let { g ->
+        tr("Подношение: +${OFFER.first} силы, " + g.joinToString(" и ") { "${Book.ing(it).ru.lowercase()} ×${OFFER.second}" } + " – того, чего у вас меньше всего",
+            "Offering: +${OFFER.first} power, " + g.joinToString(" and ") { "${Book.ing(it).en.lowercase()} ×${OFFER.second}" } + " – what you're shortest of")
+    }
 
     fun friendLine(sp: Spirit, n: Int = 1) = tr("Друг: +$n ${Book.ing(sp.ing).ru.lowercase()} в каждой поездке через его кварталы",
         "Friend: +$n ${Book.ing(sp.ing).en.lowercase()} on every ride through its quarters")

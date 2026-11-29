@@ -559,7 +559,9 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             val m = m0.copy(km = m0.km + xp, rides = m0.rides + 1, nightKm = m0.nightKm + if (t.night) t.km else 0.0,
                 wetRides = m0.wetRides + if (wet) 1 else 0, fastKm = m0.fastKm + t.fastMeters / 1000, jamMin = m0.jamMin + t.jamSec / 60,
                 newCells = m0.newCells + t.newCells, lastRide = end)
-            if (!Mounts.ready(m0) && Mounts.ready(m)) notes += "${m.kind.ru} готов к пробуждению|Your ${m.kind.en.lowercase()} is ready to awaken"
+            val told = if (!Mounts.ready(m0) && Mounts.ready(m)) Mounts.AWAKEN[m.stage].takeIf { it !in s.known } else null
+            if (!Mounts.ready(m0) && Mounts.ready(m)) notes += "${m.kind.ru} готов к пробуждению" + (if (told != null) ": рецепт зелья – в гримуаре" else "") +
+                "|Your ${m.kind.en.lowercase()} is ready to awaken" + (if (told != null) ": the potion's recipe is in the grimoire" else "")
             Mounts.traits.firstOrNull { !it.earned(m0) && it.earned(m) }?.let { notes += "Новая черта: ${it.ru}|A new trait: ${it.en}" }
             // spirits met for the first time
             val met = kinds.filter { it.id !in s.spirits }.map { it.id }
@@ -569,7 +571,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             val buffs = s.buffs.mapValues { (k, v) -> if (k in setOf("tailwind", "longroad", "harvest", "seeker")) v - 1 else v }.filterValues { it > 0 }
             t = t.copy(gains = gains, power = power, xp = xp, met = met, notes = notes, startSanctum = startS, endSanctum = endS)
             s = s.copy(bag = merge(s.bag, gains), power = s.power + power, mounts = s.mounts + (b to m), sanctums = sanctums, nextId = nid,
-                spirits = spirits, spiritSince = since, buffs = buffs)
+                spirits = spirits, spiritSince = since, buffs = buffs, known = if (told != null) s.known + told else s.known)
             val (s2, t2) = discover(s, t)
             done = t2
             s2.copy(trip = null, lastCell = "", trips = (listOf(t2) + s2.trips).take(400).mapIndexed { i, x -> if (i >= 150 && x.pts.isNotEmpty()) x.copy(pts = emptyList()) else x })
@@ -893,9 +895,11 @@ class Game(private val app: Context, val scope: CoroutineScope) {
         if (!canOffer(s, id)) return@write s
         val sp = Spirits.byId.getValue(id)
         val (p, n) = Spirits.OFFER
-        news.tryEmit(News(tr("${sp.ru} принимает подарок: +$p силы и ${Book.ing(sp.ing).ru.lowercase()} ×$n", "${sp.en} is glad of the gift: +$p power and ${Book.ing(sp.ing).en.lowercase()} ×$n")))
+        val goods = Spirits.offerGoods(s, sp)
+        news.tryEmit(News(tr("${sp.ru} принимает подарок: +$p силы, " + goods.joinToString(" и ") { "${Book.ing(it).ru.lowercase()} ×$n" },
+            "${sp.en} is glad of the gift: +$p power, " + goods.joinToString(" and ") { "${Book.ing(it).en.lowercase()} ×$n" })))
         s.copy(stock = (s.stock + (sp.gift to (s.stock[sp.gift] ?: 0) - 1)).filterValues { it > 0 }, power = s.power + p,
-            bag = s.bag + (sp.ing to s.has(sp.ing) + n), seen = s.seen + sp.ing)
+            bag = s.bag + goods.associateWith { s.has(it) + n }, seen = s.seen + goods)
     }
 }
 

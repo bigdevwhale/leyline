@@ -108,7 +108,7 @@ fun SpiritSheet(s: State, id: String, onDismiss: () -> Unit) {
                 Text(tr("Подарок другу", "A gift for a friend"), style = T.smallB)
                 Text(tr("Друзья рады подаркам и не забывают отблагодарить. Сварите ещё «${Book.recipe(sp.gift).ru}» и отдайте.",
                     "Friends are glad of gifts and never forget to thank you. Brew another «${Book.recipe(sp.gift).en}» and give it."), style = T.small.copy(color = C.ink))
-                Text(Spirits.offerLine(sp), style = T.small, modifier = Modifier.padding(top = 4.dp))
+                Text(Spirits.offerLine(s, sp), style = T.small, modifier = Modifier.padding(top = 4.dp))
                 Text(tr("В запасе: ${s.stock[sp.gift] ?: 0}", "In stock: ${s.stock[sp.gift] ?: 0}"), style = T.smallB.copy(color = C.teal), modifier = Modifier.padding(top = 4.dp))
             }
             Spacer(Modifier.height(10.dp))
