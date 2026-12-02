@@ -26,7 +26,7 @@ ICONS = ["moon", "rain", "snow", "sun", "omen", "sigil", "compass", "hourglass",
 
 SPRITES = [  # sheet, names, prefix, cols, rows, max px
     ("ingr_a", INGR_A, "ing", 3, 3, 220), ("ingr_b", INGR_B, "ing", 3, 3, 220),
-    ("potions", POTIONS, "pot", 4, 3, 220), ("gifts", KINDS, "gift", 4, 2, 220),
+    ("potions", POTIONS, "pot", 4, 3, 220), ("potions2", ["luck", "wisp", "owl", "surge"], "pot", 2, 2, 220), ("gifts", KINDS, "gift", 4, 2, 220),
     ("wards", WARDS, "ward", 3, 2, 300), ("cauldron", ["idle", "brew"], "cauldron", 2, 1, 520),
     ("tabs", ["home", "map", "book", "stable"], "tab", 4, 1, 160), ("icons", ICONS, "ic", 4, 3, 140),
     ("spirits", KINDS, "spirit", 4, 2, 420),

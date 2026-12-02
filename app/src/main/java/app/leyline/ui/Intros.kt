@@ -46,6 +46,9 @@ fun introFor(tab: Int, over: Over?, trip: Boolean): Intro? = when (over) {
         "ic_scroll" to tr("В кварталах, где вы бываете часто, появляются жители. У каждого – история из трёх просьб, и ни одна не горит.", "Residents turn up in quarters you ride through often. Each has a story of three requests, and none is in a hurry."),
         "ic_compass" to tr("Письмо засчитывается, когда вы проедете через нужный квартал, а отчитаться можно откуда угодно. Остальное отдают на месте, в квартале жителя.", "A letter counts when you ride through its quarter, and you can report from anywhere. The rest is handed over in the resident's own quarter."),
         "ic_star" to tr("Сразу можно вести до трёх просьб. Законченные истории остаются в книге благодарностей.", "You can carry up to three requests at once. Finished stories stay in the book of thanks.")))
+    Over.Path -> Intro("i.path", "ic_star", tr("Путь чародея", "The wizard's path"), listOf(
+        "ic_star" to tr("Звание растёт от всего, что вы делаете: километров зверей, рецептов, друзей-духов, жителей и уюта башни. Каждое даёт +3% к силе поездок.", "Your rank grows with everything you do: the beasts' kilometres, recipes, spirit friends, residents and the tower's comforts. Each gives +3% to the power of rides."),
+        "decor_chest" to tr("Каждую неделю – три испытания. За каждое – сила и ингредиент, за все три – сундук недели.", "Every week – three trials. Each gives power and an ingredient, all three open the chest of the week.")))
     is Over.Recipe, is Over.Ingredient, is Over.Quarter, is Over.Station, Over.Spirits, Over.Omen, Over.Sigil, Over.Journal, Over.Settings, Over.Cozy -> null
     Over.Rides -> Intro("i.rides", "ic_compass", tr("В путь", "Setting off"), listOf(
         "mount_car_baby" to tr("Выберите, как едете. Первая поездка каждым способом выведет нового зверя.", "Pick how you ride. The first ride each way hatches a new beast."),

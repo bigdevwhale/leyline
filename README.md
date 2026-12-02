@@ -17,13 +17,14 @@ Under the streets of your city run hidden lines of power. Every ride – by car,
 ## What's inside
 
 - **Ingredients from the real road.** There are eighteen. A fast road brings wind, traffic jams bring stone, the weather brings storm and frost, the night brings moonlight, twilight brings dawn, the underground brings ore, and places you have never been bring star shards. The rest depends on what lay along the route – a river, a park, old streets, a university, a market, a station – read from OpenStreetMap.
-- **The cauldron and experiments.** Drop in two or three different ingredients. Guess the set and its recipe opens; miss, and the cauldron tells you warm or cold. Twenty-four recipes in all: elixirs for the next rides, awakenings for your beasts, wards, gifts for spirits and three wonders.
+- **The cauldron and experiments.** Drop in two or three different ingredients. Guess the set and its recipe opens; miss, and the cauldron tells you warm or cold. Twenty-eight recipes in all: elixirs for the next rides, awakenings for your beasts, wards, gifts for spirits and three wonders.
 - **A beast for every ride.** A road dragon for the car, a lantern beetle for the bus, a spark serpent for the tram, a burrow wyrm for the underground and a two-tailed fox for the bike. Beasts grow with the kilometres, from baby to ancient, when you brew them an awakening potion. How you ride gives them traits – night eye, rain scales and more.
 - **The map of power.** The city is cut into 250 m cells. The route you ride most grows from a thin trail into a great line, and where three strong paths meet a knot forms. The underground shows as dashes below ground.
 - **Quarters and their spirits.** The districts are real, from OpenStreetMap, and each has a kind: gardens, riverside, old town, forges, market. Each has a spirit – an otter by the river, a candle owl in the old lanes, a trader magpie at the market. A spirit has four requests; do them all and it becomes your friend and gives an ingredient on every ride through its quarters.
 - **Sanctums.** Places where your rides often begin and end – home, work, a friend's – awaken after three visits. You can set a ward on them.
 - **Every day a little different.** The omen of the day from the sun and moon, the blooming quarter of the week, the full moon, the Wild Hunt. And now and then a surprise on the road: a golden vein, a will-o'-the-wisp, a meteor.
 - **A cosy tower.** Twelve things for your room – a star garland, a paper lantern, a tea table, a telescope. Each shows in the tower and adds power.
+- **The wizard's path.** Ranks grow with everything you do and add power to your rides. Every week – three trials and the chest of the week.
 - **Nothing to tap while driving.** While the car moves, the screen shows only what matters, and everything gathered waits for you when you park. When the phone connects to your car, a «Your drake is ready» notification comes. For the bus and the underground there's a quick-settings tile.
 - No penalties: a missed day takes nothing away. Light and dark themes, Russian and English.
 

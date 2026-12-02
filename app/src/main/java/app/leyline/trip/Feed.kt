@@ -33,6 +33,18 @@ class Feed(private val context: Context, private val deliver: (Fix) -> Unit) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** The phone's location switch is on (#13): with it off a ride starts but never gets a single position. */
+    fun enabled(): Boolean = on(context)
+
+    companion object {
+        fun on(c: Context): Boolean = app.leyline.BuildConfig.DEMO ||
+            runCatching { c.getSystemService(LocationManager::class.java)?.isLocationEnabled }.getOrNull() ?: true
+
+        /** The system's page with the location switch. */
+        fun settings(c: Context): android.content.Intent =
+            android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     /** Main thread only. */
     fun acquire() {
         users++

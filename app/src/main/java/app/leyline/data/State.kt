@@ -70,7 +70,12 @@ data class Trip(
     val seeker: Boolean = false,
     val endSanctum: Long = 0,
     val startSanctum: Long = 0,
+    /** On a pause since then (#11): a change, a long wait – nothing counts and the ride doesn't end by itself. */
+    val pausedAt: Long = 0,
+    /** Time spent on pauses before, ms. */
+    val pausedMs: Long = 0,
 ) {
+    val paused get() = pausedAt > 0
     val km get() = meters / 1000
     val beast get() = app.leyline.domain.Ride.of(ride).beast
 }
@@ -140,6 +145,14 @@ data class State(
     val folk: List<Errand> = emptyList(),
     /** Clues to recipes not found yet, "recipe:ingredient" (see [app.leyline.domain.Clues]). */
     val clues: Set<String> = emptySet(),
+    /** The wizard's rank already granted (see [app.leyline.domain.Ranks]). */
+    val rank: Int = 0,
+    /** The week (its Monday) the trials' counters belong to, and what was done in it. */
+    val week: Long = 0,
+    val weekBrews: Int = 0,
+    val weekTrials: Int = 0,
+    /** The week's trials whose reward was taken, and "chest" for the chest of the week. */
+    val weekDone: Set<String> = emptySet(),
 ) {
     fun has(ing: String) = bag[ing] ?: 0
     fun friends() = spirits.filterValues { it >= 4 }.keys
@@ -169,6 +182,7 @@ fun Trip.json(): JSONObject = JSONObject().put("start", start).put("end", end).p
     .put("night", night).put("twilight", twilight).put("full", fullMoon).put("gains", gains.obj()).put("power", power).put("xp", xp)
     .put("osm", osm).put("found", JSONArray(found)).put("met", JSONArray(met)).put("notes", JSONArray(notes))
     .put("harvest", harvest).put("seeker", seeker).put("endS", endSanctum).put("startS", startSanctum)
+    .put("pausedAt", pausedAt).put("pausedMs", pausedMs)
 
 fun tripOf(o: JSONObject) = Trip(
     o.getLong("start"), o.optLong("end"), o.optString("ride", "car"), o.optDouble("meters", 0.0), o.optDouble("fast", 0.0),
@@ -178,6 +192,7 @@ fun tripOf(o: JSONObject) = Trip(
     o.optBoolean("night"), o.optBoolean("twilight"), o.optBoolean("full"), o.optJSONObject("gains").ints(), o.optInt("power"), o.optDouble("xp", 0.0),
     o.optInt("osm"), o.optJSONArray("found").strings(), o.optJSONArray("met").strings(), o.optJSONArray("notes").strings(),
     o.optBoolean("harvest"), o.optBoolean("seeker"), o.optLong("endS"), o.optLong("startS"),
+    o.optLong("pausedAt"), o.optLong("pausedMs"),
 )
 
 fun Mount.json() = JSONObject().put("beast", beast).put("km", km).put("stage", stage).put("rides", rides).put("nightKm", nightKm)
@@ -215,6 +230,7 @@ fun State.json(): JSONObject = JSONObject()
     .put("tried", JSONArray(tried.toList())).put("decor", JSONArray(decor.toList())).put("bloomDay", bloomDay)
     .put("stations", JSONArray(stations.map { it.json() })).put("stationsAt", stationsAt)
     .put("folk", JSONArray(folk.map { it.json() })).put("clues", JSONArray(clues.toList()))
+    .put("rank", rank).put("week", week).put("weekBrews", weekBrews).put("weekTrials", weekTrials).put("weekDone", JSONArray(weekDone.toList()))
 
 fun stateOf(o: JSONObject) = State(
     onboarded = o.optBoolean("onboarded"), homeLat = o.optDouble("homeLat", 0.0), homeLon = o.optDouble("homeLon", 0.0),
@@ -233,4 +249,6 @@ fun stateOf(o: JSONObject) = State(
     tried = o.optJSONArray("tried").strings().toSet(), decor = o.optJSONArray("decor").strings().toSet(), bloomDay = o.optLong("bloomDay"),
     stations = o.optJSONArray("stations").list(::stationOf), stationsAt = o.optLong("stationsAt"),
     folk = o.optJSONArray("folk").list(::errandOf), clues = o.optJSONArray("clues").strings().toSet(),
+    rank = o.optInt("rank"), week = o.optLong("week"), weekBrews = o.optInt("weekBrews"), weekTrials = o.optInt("weekTrials"),
+    weekDone = o.optJSONArray("weekDone").strings().toSet(),
 )

@@ -33,6 +33,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,6 +116,12 @@ fun Tower(s: State, open: (Over) -> Unit) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xCC2A1F33)).border(1.dp, C.glow.copy(alpha = 0.7f), CircleShape).clickable { open(Over.Cozy) }, contentAlignment = Alignment.Center) {
                     Pic("decor_lamp", Modifier.size(36.dp))
                     if (Decors.all.any { g.canBuy(s, it) }) Box(Modifier.align(Alignment.TopEnd).size(13.dp).clip(CircleShape).background(C.glow))
+                }
+                // the wizard's path: the rank and the trials of the week
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xCC2A1F33)).border(1.dp, C.glow.copy(alpha = 0.7f), CircleShape).clickable { open(Over.Path) }, contentAlignment = Alignment.Center) {
+                    Pic("ic_star", Modifier.size(34.dp))
+                    if (app.leyline.domain.Weekly.waiting(app.leyline.domain.Weekly.roll(s))) Box(Modifier.align(Alignment.TopEnd).size(13.dp).clip(CircleShape).background(C.glow))
                 }
                 // the road journal: every ride, from where to where and what it brought
                 Spacer(Modifier.width(8.dp))
@@ -271,12 +282,27 @@ fun OnTheWay(s: State, locked: Boolean, open: (Over) -> Unit = {}) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(q?.name ?: tr("Дорога", "The road"), style = T.title.copy(color = Color(0xFFF7EDDC)), textAlign = TextAlign.Center)
             Text(ride.title, style = T.small.copy(color = Color(0xFFD9C7D4)))
+            // the location switch is off: the ride is on, but nothing will come of it (#13)
+            var gps by remember { mutableStateOf(c.feed.enabled()) }
+            LaunchedEffect(Unit) { while (true) { gps = c.feed.enabled(); delay(2000) } }
+            if (!gps && ride != Ride.METRO) {
+                Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xE6B4413C)).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(tr("Геолокация выключена", "Location is off"), style = T.bodyB.copy(color = Color.White))
+                    Text(tr("Без неё поездка не засчитается: дорога не узнает, где вы едете.", "Without it the ride won't count: the road can't tell where you are."),
+                        style = T.small.copy(color = Color(0xFFFFE9E4)), textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(6.dp))
+                    Btn(tr("Включить", "Switch on"), small = true, color = Color.White, ink = Color(0xFF7A1F1A)) { runCatching { c.app.startActivity(app.leyline.trip.Feed.settings(c.app)) } }
+                }
+            }
             Spacer(Modifier.weight(1f))
             val y = bob(1400, 6f)
             Pic(beastPic(s, ride.beast.id).let { if (live.moving && it.endsWith("grown")) ride.beast.joyPic else it }, Modifier.size(230.dp).offset(y = (-y).dp))
             Spacer(Modifier.height(10.dp))
             Text(fmt1(t.km), style = T.huge.copy(color = Color(0xFFF7EDDC), fontSize = 64.sp))
             Text(tr("км · ${dur(((System.currentTimeMillis() - t.start) / 1000).toInt())} в пути", "km · ${dur(((System.currentTimeMillis() - t.start) / 1000).toInt())} on the way"), style = T.body.copy(color = Color(0xFFD9C7D4)))
+            if (t.paused) Text(tr("Пауза · ${dur(((System.currentTimeMillis() - t.pausedAt) / 1000).toInt())}", "Paused · ${dur(((System.currentTimeMillis() - t.pausedAt) / 1000).toInt())}"),
+                style = T.bodyB.copy(color = Color(0xFFFFD27A)), modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.weight(1f))
             if (!locked) {
                 val got = c.game.soFar(t)
@@ -302,8 +328,14 @@ fun OnTheWay(s: State, locked: Boolean, open: (Over) -> Unit = {}) {
                         style = T.tiny.copy(color = Color(0xFFB8A3B4)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                 } else {
                     Btn(tr("Приехали", "Arrived"), Modifier.fillMaxWidth()) { TripService.stop(c.app) }
-                    Text(tr("Можно убрать телефон: поездка идёт и с выключенным экраном. Постоите 20 минут – закончится сама.",
-                        "You can pocket the phone: the ride goes on with the screen off. Stand still for 20 minutes and it ends by itself."),
+                    Spacer(Modifier.height(4.dp))
+                    // a change with a long wait (#11): the ride stands and waits instead of ending by itself
+                    if (t.paused) Ghost(tr("Продолжить поездку", "Go on with the ride"), color = Color(0xFFFFD27A)) { TripService.pause(c.app, false) }
+                    else Ghost(tr("Пауза – пересадка, ожидание", "Pause – a change, a wait"), color = Color(0xFFFFD27A)) { TripService.pause(c.app, true) }
+                    Text(if (t.paused) tr("Поездка ждёт до трёх часов и продолжится сама, как только вы поедете дальше.",
+                            "The ride waits up to three hours and goes on by itself as soon as you move on.")
+                        else tr("Можно убрать телефон: поездка идёт и с выключенным экраном. Постоите 20 минут – закончится сама; за 5 минут до этого придёт напоминание.",
+                            "You can pocket the phone: the ride goes on with the screen off. Stand still for 20 minutes and it ends by itself; a reminder comes 5 minutes before."),
                         style = T.tiny.copy(color = Color(0xFFB8A3B4)), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                 }
                 Spacer(Modifier.navigationBarsPadding().height(Dock.H))

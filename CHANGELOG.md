@@ -6,6 +6,26 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.6.0] - 2026-12-02
+
+### Added
+- **A pause for the way (#11).** «Pause» on the ride's screen and in its notification: a change with a long wait no longer ends the ride. Nothing is counted while paused, it waits up to three hours and goes on by itself once you ride off. Five minutes before a ride would end by itself a notification asks whether it's a change, with «Pause» on it.
+- **Location off is said at once (#13).** A ride started with the phone's location switched off says so in a loud notification and on its screen, with a button to the switch; a ride that wasn't counted says why.
+- **The wizard's path.** Ten ranks, from Apprentice to Legend of the city, grow with everything you do – the beasts' kilometres, recipes, awakenings, spirit friends, residents, quarters, the tower. Each adds 3% to the power of rides and gives power and a clue to a recipe. Ranks earned before count at once.
+- **Trials of the week.** Three small goals each week (ride 30 km, three rides after sunset, two new quarters, brew two potions…), each giving power and an ingredient; all three open the chest of the week. A star in the tower opens them.
+- **Four new elixirs:** the luck potion (a surprise of the road for sure), the guiding wisp (three of what you're shortest of), owl's sight (moon dust by day too) and the bottled storm (one more of everything the road brought).
+- **More on the road:** a rainbow after the rain, the old town whispering at night, a spirit friend seeing you a little way; and eight more names for the cauldron's duds.
+
+### Changed
+- **Warm duds show in the recipes (#12).** A set that is one ingredient short of an unfound page now shows on that page as «copper + resin + ?», duds made before too. The last ingredient is still found in the cauldron.
+
+<!-- tg
+Поездку можно поставить на паузу – на пересадке она больше не закончится сама; за 5 минут до автозавершения придёт напоминание
+Если геолокация выключена, приложение сразу скажет об этом и предложит включить
+«Почти» удачные опыты теперь видны в рецептах: «медь + живица + ?»
+Новое: звания чародея, испытания недели с сундуком и четыре новых эликсира
+-->
+
 ## [1.5.0] - 2026-11-29
 
 ### Changed

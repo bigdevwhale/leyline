@@ -180,7 +180,7 @@ private fun Trials(s: State, open: (Over) -> Unit) {
         val clues = s.clues.filter { c -> c.substringBefore(':') !in s.known }
         if (clues.isNotEmpty()) {
             Text(tr("Подсказки", "Clues"), style = T.h3)
-            Text(tr("Их дают духи, звери при пробуждении и жители. Последний ингредиент всегда ищут в котле.", "Spirits, awakened beasts and residents give them. The last ingredient is always found in the cauldron."), style = T.tiny)
+            Text(tr("Их дают духи, звери при пробуждении, жители и тёплые опыты котла. Последний ингредиент всегда ищут в котле.", "Spirits, awakened beasts, residents and the cauldron's warm duds give them. The last ingredient is always found in the cauldron."), style = T.tiny)
             clues.sorted().forEach { c -> Line(Book.ing(c.substringAfter(':')).pic, Clues.line(c).replaceFirstChar { it.uppercase() }) }
             Ornament()
         }
@@ -197,6 +197,9 @@ private fun Trials(s: State, open: (Over) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(Lab.dud(key), style = T.smallB)
                     Text(Lab.hint(ids, s.known), style = T.tiny.copy(color = if (w >= 2) C.ink else C.mute))
+                    // a set one short of a page shows on that page in the recipes (#12)
+                    if (Clues.fromTrials(setOf(key), s.known).isNotEmpty()) Text(tr("Записано в «Рецепты»: страница с этими ингредиентами и одним «?»", "Noted in «Recipes»: the page with these and one «?»"),
+                        style = T.tiny.copy(color = C.teal))
                 }
             }
         }

@@ -75,6 +75,13 @@ POTIONS = [
     "an empty corked clear glass vial with a faint question-like swirl of smoke (unknown recipe)",
     "a small sphere of glowing teal-cyan light with soft rays, like a captured spark of magic (power orb)",
 ]
+# 1.6.0: four more elixirs, same order as in domain/Book.kt (luck, wisp, owl, surge).
+POTIONS2 = [
+    "a small round bottle of shimmering golden-green potion with a four-leaf clover and a tiny copper coin tied to its neck (luck potion)",
+    "a tall thin lantern-shaped glass bottle with a small floating teal-blue will-o'-the-wisp flame inside and a feather on the cork (guiding wisp)",
+    "a squat indigo bottle shaped like a sitting owl silhouette (no face, no eyes), with a crescent moon charm and silver dust inside (owl's sight)",
+    "a sturdy dark-blue bottle holding a tiny swirling storm cloud with a bright lightning bolt, wind streaks around the glass (bottled storm)",
+]
 GIFTS = [
     "a woven wreath of pine twigs, golden resin drops and small pink dawn flowers",
     "a glowing misty-blue pearl in an open shell",
@@ -147,6 +154,7 @@ JOBS = {
     "ingr_a": sheet("magical ingredients", 3, 3, INGR_A),
     "ingr_b": sheet("magical ingredients", 3, 3, INGR_B),
     "potions": sheet("magic potions and wonders", 4, 3, POTIONS),
+    "potions2": sheet("magic potions", 2, 2, POTIONS2),
     "gifts": sheet("small magical gifts and charms", 4, 2, GIFTS),
     "wards": sheet("small magical guardian structures, each standing alone on a small round patch of grass and stones, all drawn at the same scale", 3, 2, WARDS),
     "cauldron": sheet("cauldrons", 2, 1, [

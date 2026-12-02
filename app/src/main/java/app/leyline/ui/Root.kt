@@ -57,6 +57,8 @@ sealed interface Over {
     data object Sigil : Over
     data object Journal : Over
     data object Cozy : Over
+    /** The wizard's rank and the trials of the week. */
+    data object Path : Over
     class TripPage(val start: Long) : Over
     class Spirit(val id: String) : Over
     class Sanctum(val id: Long) : Over
@@ -84,6 +86,7 @@ fun Root(s: State) {
             o == "sigil" -> Over.Sigil
             o == "journal" -> Over.Journal
             o == "cozy" -> Over.Cozy
+            o == "path" -> Over.Path
             o == "folk" -> Over.FolkList
             o.startsWith("folk:") -> Over.Folk(o.substringAfter(':'))
             o.startsWith("spirit:") -> Over.Spirit(o.substringAfter(':'))
@@ -135,6 +138,7 @@ fun Root(s: State) {
             Over.Omen -> OmenSheet(s) { over = null }
             Over.Sigil -> SigilSheet(s) { over = null }
             Over.Cozy -> CozySheet(s) { over = null }
+            Over.Path -> PathSheet(s) { over = null }
             Over.Journal -> JournalSheet(s, onOpen = { over = Over.TripPage(it) }) { over = null }
             is Over.TripPage -> TripSheet(s, o.start, open = { over = it }) { over = null }
             is Over.Spirit -> SpiritSheet(s, o.id) { over = null }

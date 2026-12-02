@@ -43,6 +43,8 @@ object Lab {
         "Мутная жижа|Murky sludge", "Кисель с искрами|Sparkly jelly", "Пар с запахом носков|Sock-scented steam", "Очень серьёзный пузырь|A very serious bubble",
         "Суп из тумана|Fog soup", "Квакающая пена|Croaking foam", "Липкая радуга|Sticky rainbow", "Чихающий дым|Sneezing smoke",
         "Горелая каша мага|Wizard's burnt porridge", "Бульк|A blorp",
+        "Икающий отвар|A hiccuping brew", "Суп из старых ботинок|Old boot soup", "Ворчливое облачко|A grumpy little cloud", "Пена с привкусом понедельника|Foam that tastes of Monday",
+        "Зелье, которое передумало|A potion that changed its mind", "Тёплый лимонад из лужи|Warm puddle lemonade", "Дым колечками|Smoke rings", "Поющая плесень|Singing mould",
     )
     fun dud(key: String) = bi(DUDS[Rand(hash(key)).int(DUDS.size)])
     const val DUD_POWER = 5
@@ -71,6 +73,24 @@ object Clues {
         val left = page.needs.keys.filter { "${page.id}:$it" !in s.clues }.sorted()
         return "${page.id}:${left[r.int(left.size)]}"
     }
+
+    /**
+     * What warm duds tell (#12): a set that is one ingredient short of a page not found yet shows on that page
+     * («copper + resin + ?»), so a near miss isn't left only in the trials. Only a set exactly one short counts –
+     * the last ingredient is still found in the cauldron – and every page it fits gets it.
+     */
+    fun fromTrials(tried: Set<String>, known: Set<String>): Set<String> {
+        val out = HashSet<String>()
+        for (key in tried) {
+            val set = Lab.parts(key).toSet()
+            for (r in Book.recipes) if (r.id != "great" && r.id !in known && r.needs.size == set.size + 1 && r.needs.keys.containsAll(set))
+                set.forEach { out += "${r.id}:$it" }
+        }
+        return out
+    }
+
+    /** True when the clue came from a warm dud of the cauldron rather than from a spirit, a beast or a resident. */
+    fun fromCauldron(s: app.leyline.data.State, c: String) = c in fromTrials(s.tried, s.known)
 
     /** Gives the next clue, if any, and says it. */
     fun give(s: app.leyline.data.State, say: (String) -> Unit): app.leyline.data.State {

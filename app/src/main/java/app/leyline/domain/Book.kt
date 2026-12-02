@@ -73,6 +73,15 @@ object Book {
             "Следующая поездка принесёт два звёздных осколка", "The next ride brings two star shards", "pot_seeker"),
         Recipe("longroad", Cat.ELIXIR, mapOf("stone" to 3, "mist" to 1), 0, "Отвар долгой дороги", "Long road brew",
             "Три следующие поездки растят зверя в полтора раза быстрее", "The next three rides grow your beast half as fast again", "pot_longroad"),
+        // 1.6.0: four more elixirs
+        Recipe("luck", Cat.ELIXIR, mapOf("copper" to 2, "shard" to 1, "dawn" to 1), 0, "Зелье удачи", "Luck potion",
+            "Следующая поездка (от 500 м) обязательно принесёт сюрприз дороги", "The next ride (500 m and up) surely brings a surprise of the road", "pot_luck"),
+        Recipe("wisp", Cat.ELIXIR, mapOf("feather" to 2, "mist" to 1, "spark" to 1), 0, "Огонёк-проводник", "Guiding wisp",
+            "Следующая поездка принесёт 3 ингредиента того вида, которого у вас меньше всего", "The next ride brings 3 of the ingredient you're shortest of", "pot_wisp"),
+        Recipe("owl", Cat.ELIXIR, mapOf("moon" to 2, "ink" to 1, "lily" to 1), 0, "Совиный взор", "Owl's sight",
+            "Две следующие поездки приносят лунную пыль и днём, а ночью – вдвое больше", "The next two rides bring moon dust by day too, and twice as much at night", "pot_owl"),
+        Recipe("surge", Cat.ELIXIR, mapOf("storm" to 1, "wind" to 2, "ore" to 1), 0, "Гроза в бутылке", "Bottled storm",
+            "Следующая поездка даёт +1 к каждому ингредиенту, что принесла дорога", "The next ride gives +1 of every ingredient the road brought", "pot_surge"),
 
         Recipe("awaken1", Cat.AWAKEN, mapOf("spark" to 2, "dawn" to 1), 80, "Искра пробуждения", "Spark of awakening",
             "Детёныш становится юным зверем", "A baby grows into a young beast", "pot_awaken1"),

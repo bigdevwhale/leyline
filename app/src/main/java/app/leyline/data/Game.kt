@@ -22,6 +22,8 @@ import app.leyline.domain.Mounts
 import app.leyline.domain.Omen
 import app.leyline.domain.Pages
 import app.leyline.domain.Quarters
+import app.leyline.domain.Ranks
+import app.leyline.domain.Weekly
 import app.leyline.domain.Ride
 import app.leyline.domain.Sanctum
 import app.leyline.domain.Sanctums
@@ -33,6 +35,7 @@ import app.leyline.domain.Weather
 import app.leyline.domain.dayOf
 import app.leyline.domain.today
 import app.leyline.domain.tr
+import app.leyline.trip.Feed
 import app.leyline.trip.Fix
 import app.leyline.trip.Geo
 import kotlinx.coroutines.CoroutineScope
@@ -117,7 +120,12 @@ class Game(private val app: Context, val scope: CoroutineScope) {
      * the grimoire gives its gift once (also to those whose pages were full before it came in).
      */
     private fun upkeep(s0: State): State {
-        val s = Folk.settle(s0)
+        var s = Folk.settle(s0)
+        // warm duds write what they show onto the pages they fit (old duds too)
+        val near = Clues.fromTrials(s.tried, s.known)
+        if (!s.clues.containsAll(near)) s = s.copy(clues = s.clues + near)
+        s = Weekly.roll(s) { news.tryEmit(News(it)) }
+        s = Ranks.grant(s) { news.tryEmit(News(it)) }
         return Pages.grant(s) { news.tryEmit(News(it)) }
     }
 
@@ -304,6 +312,15 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             ensureKnown()
             return
         }
+        if (trip.paused) {
+            // on a pause nothing is counted; riding on for real (faster than a run, for a minute) ends it by itself
+            val l = live.value
+            if ((f.accuracy <= 60 || f.simulated) && l.speed > PAUSE_GO && l.movingSince > 0 && f.time - l.movingSince > 60_000) {
+                resume()
+                news.tryEmit(News(tr("Поехали дальше – пауза снята", "On the move again – the pause is over"), speak = true))
+            }
+            return
+        }
         if (f.accuracy > 60 && !f.simulated) return
         var meters = 0.0
         var underground = 0
@@ -368,11 +385,50 @@ class Game(private val app: Context, val scope: CoroutineScope) {
     }
 
     private val JAM_MAX = 20 * 60
+    /** m/s: faster than any walk or run – the next bus or train is under way. */
+    private val PAUSE_GO = 6.0
+
+    /**
+     * A pause (#11): a change with a long wait, a stop on the way. The ride stands still without ending by itself
+     * (up to [Idle.PAUSE]), standing isn't counted as a jam, and it goes on with «Go on» or by itself on moving off.
+     * Not by metro: it waits for «Arrived» anyway.
+     */
+    suspend fun pause(): Boolean {
+        var ok = false
+        edit { s ->
+            val t = s.trip ?: return@edit s
+            if (t.paused || Ride.of(t.ride) == Ride.METRO) return@edit s
+            ok = true
+            s.copy(trip = t.copy(pausedAt = System.currentTimeMillis(), jamWait = 0))
+        }
+        return ok
+    }
+
+    suspend fun resume(): Boolean {
+        var ok = false
+        val now = System.currentTimeMillis()
+        edit { s ->
+            val t = s.trip ?: return@edit s
+            if (!t.paused) return@edit s
+            ok = true
+            // the way goes on from where it stood: the wait is no jam and no gap under the ground
+            s.copy(trip = t.copy(pausedAt = 0, pausedMs = t.pausedMs + (now - t.pausedAt), jamWait = 0, lastAt = if (t.lastAt > 0) maxOf(t.lastAt, now) else 0))
+        }
+        if (ok) live.value = live.value.copy(stillSince = now, stirAt = now)
+        return ok
+    }
 
     fun idle(nowMs: Long = System.currentTimeMillis()): Boolean {
         val t = now.trip ?: return false
         val l = live.value
-        return Idle.over(nowMs, t.start, t.lastAt, l.stirAt, l.heardAt, Ride.of(t.ride) == Ride.METRO)
+        return Idle.over(nowMs, t.start, t.lastAt, l.stirAt, l.heardAt, Ride.of(t.ride) == Ride.METRO, t.pausedAt)
+    }
+
+    /** How long until the ride ends by itself, ms (for the warning a few minutes before). */
+    fun idleLeft(nowMs: Long = System.currentTimeMillis()): Long {
+        val t = now.trip ?: return Long.MAX_VALUE
+        val l = live.value
+        return Idle.left(nowMs, t.start, t.lastAt, l.stirAt, l.heardAt, Ride.of(t.ride) == Ride.METRO, t.pausedAt)
     }
 
     // ---------- the metro: stations instead of the GPS ----------
@@ -500,7 +556,15 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             var t = t0.copy(end = end, weather = wx.sky, temp = wx.temp ?: Double.NaN,
                 harvest = (s.buffs["harvest"] ?: 0) > 0, seeker = (s.buffs["seeker"] ?: 0) > 0)
             val keep = t.km >= 0.3 || t.quarters.distinct().size > 1
-            if (!keep) return@edit s.copy(trip = null, lastCell = "")
+            if (!keep) {
+                // say why, so a ride with the location switched off isn't lost in silence (#13)
+                news.tryEmit(News(when {
+                    !Feed.on(app) -> tr("Поездка не засчитана: геолокация выключена", "The ride isn't counted: location is off")
+                    t.lastAt == 0L -> tr("Поездка не засчитана: телефон так и не нашёл, где вы", "The ride isn't counted: the phone never found where you were")
+                    else -> tr("Поездка не засчитана: короче 300 метров", "The ride isn't counted: shorter than 300 metres")
+                }))
+                return@edit s.copy(trip = null, lastCell = "")
+            }
             val notes = t.notes.toMutableList()
             // what the ride itself gave
             val extra = HashMap<String, Int>()
@@ -529,9 +593,11 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             // surprises of the road
             var bonusPower = 0
             var golden = false
-            if (t.km >= 1.5) {
+            // the luck potion: a surprise for sure, on any ride but the shortest
+            val lucky = (s.buffs["luck"] ?: 0) > 0
+            if (t.km >= 1.5 || (lucky && t.km >= 0.5)) {
                 val r = Rand(hash("luck:${t.start}"))
-                val roll = r.next()
+                val roll = r.next().let { if (lucky) 0.05f + it * 0.29f else it }
                 when {
                     roll < 0.05f -> { golden = true; notes += "Золотая жила! Дорога отдала всё вдвое|A golden vein! The road gave everything twice" }
                     roll < 0.22f -> {
@@ -544,13 +610,34 @@ class Game(private val app: Context, val scope: CoroutineScope) {
                     roll < 0.42f && t.night -> { extra["shard"] = (extra["shard"] ?: 0) + 1; notes += "Звездопад! Один осколок упал прямо на дорогу|A meteor shower! One shard fell right onto the road" }
                 }
                 if (t.fullMoon && r.next() < 0.5f) { extra["shard"] = (extra["shard"] ?: 0) + 3; extra["moon"] = (extra["moon"] ?: 0) + 2; notes += "Над городом пронеслась Дикая охота и обронила звёзды|The Wild Hunt swept over the city and dropped some stars" }
+                // after the rain, by day: a rainbow over the road
+                if (wx.sky == "rain" && !t.night && r.next() < 0.35f) { extra["dawn"] = (extra["dawn"] ?: 0) + 2; notes += "После дождя над дорогой встала радуга: роса зари ×2|A rainbow rose over the road after the rain: dawn dew ×2" }
+                // the old town at night remembers
+                if (t.night && t.quarters.any { s.quarters[it]?.kind == Kind.OLD } && r.next() < 0.25f) { extra["dust"] = (extra["dust"] ?: 0) + 2; notes += "Старые стены ночью шептали былое: пыль веков ×2|The old walls whispered of the past at night: dust of ages ×2" }
+                // a friend of the quarters rides a little way with you
+                val pal = kinds.filter { (s.spirits[it.id] ?: -1) >= 4 }
+                if (pal.isNotEmpty() && r.next() < 0.12f) {
+                    val k = pal[r.int(pal.size)]; val sp = Spirits.of(k)
+                    extra[sp.ing] = (extra[sp.ing] ?: 0) + 2
+                    notes += "${sp.ru} немного проводил вас: ${Book.ing(sp.ing).ru.lowercase()} ×2|The ${sp.en} saw you a little way: ${Book.ing(sp.ing).en.lowercase()} ×2"
+                }
+            }
+            // the guiding wisp: what you're shortest of
+            if ((s.buffs["wisp"] ?: 0) > 0) {
+                val low = Book.ingredients.map { it.id }.sortedWith(compareBy({ s.has(it) }, { it })).first()
+                extra[low] = (extra[low] ?: 0) + 3
+                notes += "Огонёк-проводник привёл к тайнику: ${Book.ing(low).ru.lowercase()} ×3|The guiding wisp led you to a cache: ${Book.ing(low).en.lowercase()} ×3"
             }
             var gains = merge(boost(s, t, baseGains(s, t, wx)), extra)
             if (golden) gains = gains.mapValues { it.value * 2 }
+            // owl's sight: moon dust by day, twice as much by night
+            if ((s.buffs["owl"] ?: 0) > 0) gains = gains + ("moon" to if (t.night) (gains["moon"] ?: 1) * 2 else (gains["moon"] ?: 0) + 2)
+            // the bottled storm: one more of everything
+            if ((s.buffs["surge"] ?: 0) > 0) gains = gains.mapValues { it.value + 1 }
             // power: ten a kilometre, knots and new streets add, the tailwind doubles
             var power = (t.km * 10).toInt() + (t.knots * 2).coerceAtMost(20) + t.newCells
             if ((s.buffs["tailwind"] ?: 0) > 0) power *= 2
-            power = (power * Decors.bonus(s.decor.size)).toInt() + bonusPower
+            power = (power * Decors.bonus(s.decor.size) * Ranks.bonus(s.rank)).toInt() + bonusPower
             val xp = t.km * (if ((s.buffs["longroad"] ?: 0) > 0) 1.5 else 1.0) * (if (s.great) 1.1 else 1.0) * (if (Pages.complete(s, Cat.AWAKEN)) 1.1 else 1.0)
             // the beast
             val b = t.beast.id
@@ -568,13 +655,13 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             val spirits = s.spirits + met.associateWith { 0 }
             val since = s.spiritSince + met.associateWith { end }
             // elixirs wear off
-            val buffs = s.buffs.mapValues { (k, v) -> if (k in setOf("tailwind", "longroad", "harvest", "seeker")) v - 1 else v }.filterValues { it > 0 }
+            val buffs = s.buffs.mapValues { (k, v) -> if (k in Book.recipes.filter { it.cat == Cat.ELIXIR }.map { it.id }) v - 1 else v }.filterValues { it > 0 }
             t = t.copy(gains = gains, power = power, xp = xp, met = met, notes = notes, startSanctum = startS, endSanctum = endS)
             s = s.copy(bag = merge(s.bag, gains), power = s.power + power, mounts = s.mounts + (b to m), sanctums = sanctums, nextId = nid,
                 spirits = spirits, spiritSince = since, buffs = buffs, known = if (told != null) s.known + told else s.known)
             val (s2, t2) = discover(s, t)
             done = t2
-            s2.copy(trip = null, lastCell = "", trips = (listOf(t2) + s2.trips).take(400).mapIndexed { i, x -> if (i >= 150 && x.pts.isNotEmpty()) x.copy(pts = emptyList()) else x })
+            s2.copy(trip = null, lastCell = "", trips = (listOf(t2) + s2.trips).take(400).mapIndexed { i, x -> if (i >= 150 && x.pts.isNotEmpty()) x.copy(pts = emptyList()) else x }).let { Weekly.roll(it) }
         }
         val t = done
         if (t != null) { finished.value = t.start; enrich(t.start) }
@@ -669,7 +756,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             ok = true
             val bag = s.bag.toMutableMap()
             r.needs.forEach { (k, n) -> bag[k] = (bag[k] ?: 0) - n }
-            var n = s.copy(bag = bag.filterValues { it > 0 }, power = s.power - r.power, brewed = s.brewed + (id to (s.brewed[id] ?: 0) + 1))
+            var n = Weekly.roll(s).let { w -> w.copy(bag = bag.filterValues { it > 0 }, power = w.power - r.power, brewed = w.brewed + (id to (w.brewed[id] ?: 0) + 1), weekBrews = w.weekBrews + 1) }
             n = when (id) {
                 "aurora" -> n.copy(aurora = true)
                 "mirror" -> n.copy(mirror = true)
@@ -708,9 +795,11 @@ class Game(private val app: Context, val scope: CoroutineScope) {
         val set = ids.distinct()
         if (set.size !in 2..3) return null
         var out: Trial? = null
-        edit { s ->
-            if (set.any { s.has(it) < 1 }) return@edit s
+        edit { s0 ->
+            if (set.any { s0.has(it) < 1 }) return@edit s0
             val key = Lab.key(set)
+            // a real experiment (not a set tried before) counts for the week's trials
+            val s = if (key in s0.tried || Lab.match(set)?.id in s0.known) s0 else Weekly.roll(s0).let { it.copy(weekTrials = it.weekTrials + 1) }
             val r = Lab.match(set)
             if (r != null && r.id in s.known) { out = Trial(r, again = true); return@edit s }
             if (key in s.tried) { out = Trial(dud = Lab.dud(key), hint = Lab.hint(set, s.known), again = true); return@edit s }
@@ -746,7 +835,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
         val have = s.stock[id] ?: 0
         val r = Book.recipe[id]
         if (have <= 0 || r?.cat != Cat.ELIXIR) return@write s
-        val rides = (if (id == "tailwind" || id == "longroad") 3 else 1) + (if (Pages.complete(s, Cat.ELIXIR)) 1 else 0)
+        val rides = (when (id) { "tailwind", "longroad" -> 3; "owl" -> 2; else -> 1 }) + (if (Pages.complete(s, Cat.ELIXIR)) 1 else 0)
         s.copy(stock = (s.stock + (id to have - 1)).filterValues { it > 0 }, buffs = s.buffs + (id to (s.buffs[id] ?: 0) + rides))
     }
 
@@ -843,6 +932,30 @@ class Game(private val app: Context, val scope: CoroutineScope) {
         return ok
     }
 
+    // ---------- trials of the week ----------
+
+    /** Takes a done trial's reward: power and a handful of the week's ingredient. */
+    fun claimWeekly(id: String) = write { s0 ->
+        val s = Weekly.roll(s0)
+        val t = Weekly.byId[id] ?: return@write s
+        if (Weekly.tasks(s.week).none { it.id == id } || !Weekly.claimable(s, t)) return@write s
+        val ing = Weekly.gift(s.week, id)
+        news.tryEmit(News(tr("Испытание пройдено: +${Weekly.POWER} силы и ${Book.ing(ing).ru.lowercase()} ×${Weekly.GOODS}",
+            "Trial done: +${Weekly.POWER} power and ${Book.ing(ing).en.lowercase()} ×${Weekly.GOODS}")))
+        s.copy(power = s.power + Weekly.POWER, bag = s.bag + (ing to s.has(ing) + Weekly.GOODS), seen = s.seen + ing, weekDone = s.weekDone + id)
+    }
+
+    /** All three done: the chest of the week – power, star shards and a clue to a recipe. */
+    fun claimChest() = write { s0 ->
+        val s = Weekly.roll(s0)
+        if (!Weekly.chestReady(s)) return@write s
+        news.tryEmit(News(tr("Сундук недели: +${Weekly.CHEST_POWER} силы и звёздный осколок ×${Weekly.CHEST_SHARDS}",
+            "The chest of the week: +${Weekly.CHEST_POWER} power and star shard ×${Weekly.CHEST_SHARDS}")))
+        val opened = s.copy(power = s.power + Weekly.CHEST_POWER, bag = s.bag + ("shard" to s.has("shard") + Weekly.CHEST_SHARDS), seen = s.seen + "shard",
+            weekDone = s.weekDone + Weekly.CHEST)
+        Clues.give(opened) { news.tryEmit(News(it)) }
+    }
+
     suspend fun reset() = edit { State(theme = it.theme, voice = it.voice) }
 
     // ---------- the spirits ----------
@@ -916,14 +1029,23 @@ object Idle {
     const val QUIET = 3 * 60_000L
     /** Under the ground there is nothing to tell standing from riding: a metro ride waits for «Arrived». */
     const val METRO = 4 * 3600_000L
+    /** A pause waits this long before the ride is let go (#11). */
+    const val PAUSE = 3 * 3600_000L
+    /** The warning comes this long before a ride ends by itself, with a «Pause» on it. */
+    const val WARN = 5 * 60_000L
 
-    fun over(now: Long, start: Long, movedAt: Long, stirAt: Long, heardAt: Long, metro: Boolean): Boolean {
+    fun over(now: Long, start: Long, movedAt: Long, stirAt: Long, heardAt: Long, metro: Boolean, pausedAt: Long = 0): Boolean =
+        left(now, start, movedAt, stirAt, heardAt, metro, pausedAt) < 0
+
+    /** Milliseconds until the ride ends by itself (below zero: it's over). */
+    fun left(now: Long, start: Long, movedAt: Long, stirAt: Long, heardAt: Long, metro: Boolean, pausedAt: Long = 0): Long {
+        if (pausedAt > 0) return PAUSE - (now - pausedAt)
         val since = maxOf(if (movedAt > 0) movedAt else start, stirAt)
         val limit = when {
             metro -> METRO
             now - maxOf(heardAt, start) > QUIET -> SILENT
             else -> STILL
         }
-        return now - since > limit
+        return limit - (now - since)
     }
 }

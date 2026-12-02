@@ -32,7 +32,8 @@ import java.util.Locale
 
 /**
  * A ride with the screen off: GPS on in a foreground service, a quiet notification with the way so far, an
- * optional voice for new quarters. It ends itself after eight still minutes.
+ * optional voice for new quarters. It ends itself after twenty still minutes (a warning comes five minutes before,
+ * with a «Pause» on it), or never while paused. With the phone's location switched off it says so at once (#13).
  *
  * By metro the GPS stays off: there are no satellites under the ground, only a flat battery. One position is
  * taken at the entrance and one at «Arrived»; when either can't be found, the station is picked by hand.
@@ -46,6 +47,10 @@ class TripService : Service() {
     private var seeking = false
     private var lost = false
     private var ticker: Job? = null
+    /** The «ends by itself soon» warning was shown for this stretch of standing. */
+    private var warned = false
+    /** The location switch was seen off (so it's said once, and again only after it was on). */
+    private var dark = false
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
@@ -53,6 +58,11 @@ class TripService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val c = container
+        if (intent?.action == ACTION_PAUSE || intent?.action == ACTION_RESUME) {
+            val pause = intent.action == ACTION_PAUSE
+            scope.launch { if (pause) c.game.pause() else c.game.resume(); warned = false; hushAlert(); if (holding) refresh() else stopSelf() }
+            return if (holding) START_STICKY else START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
             val t = c.game.now.trip
             if (t == null || Ride.of(t.ride) != Ride.METRO || !holding) {
@@ -69,11 +79,13 @@ class TripService : Service() {
         if (!holding) {
             holding = true
             if (Ride.of(c.game.now.trip?.ride ?: "") == Ride.METRO) entrance() else { listening = true; c.feed.acquire() }
+            watch()
             ticker = scope.launch {
                 while (true) {
                     delay(15_000)
                     if (c.game.now.trip == null) { stopSelf(); break }
-                    if (c.game.idle()) { c.game.endTrip(); stopSelf(); break }
+                    if (c.game.idle()) { hushAlert(); c.game.endTrip(); stopSelf(); break }
+                    watch()
                     if (!seeking) refresh()
                 }
             }
@@ -87,6 +99,42 @@ class TripService : Service() {
     }
 
     private fun refresh() = getSystemService(NotificationManager::class.java).notify(ID, note(this, lost))
+
+    /**
+     * What has to be said out loud, not just in the quiet notification: the location switch is off (the ride gets
+     * nothing until it's on, #13), or the ride is about to end by itself – a long change may need a pause (#11).
+     */
+    private fun watch() {
+        val c = container
+        val t = c.game.now.trip ?: return
+        val metro = Ride.of(t.ride) == Ride.METRO
+        val off = !metro && !c.feed.enabled()
+        if (off && !dark) {
+            dark = true
+            alert(tr("Геолокация выключена", "Location is off"),
+                tr("Поездка идёт, но без геолокации дорога ничего не принесёт. Включите её – нажмите здесь.", "The ride is on, but without location the road brings nothing. Switch it on – tap here."),
+                PendingIntent.getActivity(this, 3, Feed.settings(this), PendingIntent.FLAG_IMMUTABLE), pause = false)
+        } else if (!off && dark) { dark = false; hushAlert(); c.feed.restart() }
+        if (metro || t.paused || off) { warned = false; return }
+        val left = c.game.idleLeft()
+        if (left in 0..app.leyline.data.Idle.WARN && !warned) {
+            warned = true
+            alert(tr("Поездка скоро закончится сама", "The ride will end by itself soon"),
+                tr("Вы стоите уже давно. Пересадка или ждёте транспорт? Нажмите «Пауза» – поездка подождёт.", "You've been standing a long while. A change, or waiting for a bus? Tap «Pause» and the ride will wait."),
+                null, pause = true)
+        } else if (left > app.leyline.data.Idle.WARN && warned) { warned = false; hushAlert() }
+    }
+
+    private fun alert(title: String, text: String, tap: PendingIntent?, pause: Boolean) {
+        val open = tap ?: PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+        val b = NotificationCompat.Builder(this, ALERTS).setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_REMINDER)
+        if (pause) b.addAction(0, tr("Пауза", "Pause"), action(this, ACTION_PAUSE, 4))
+        runCatching { getSystemService(NotificationManager::class.java).notify(ALERT_ID, b.build()) }
+    }
+
+    private fun hushAlert() { runCatching { getSystemService(NotificationManager::class.java).cancel(ALERT_ID) } }
 
     /** By metro: the stations are loaded while the network is still there, and the entrance is found once. */
     private fun entrance() {
@@ -127,6 +175,7 @@ class TripService : Service() {
     }
 
     override fun onDestroy() {
+        hushAlert()
         if (listening) container.feed.release()
         holding = false; listening = false
         tts?.shutdown()
@@ -136,12 +185,28 @@ class TripService : Service() {
 
     companion object {
         private const val ACTION_STOP = "app.leyline.STOP_TRIP"
+        private const val ACTION_PAUSE = "app.leyline.PAUSE_TRIP"
+        private const val ACTION_RESUME = "app.leyline.RESUME_TRIP"
         const val ID = 7
+        private const val ALERT_ID = 9
         const val CHANNEL = "trip"
+        /** What can't wait: the location is off, the ride is about to end by itself. */
+        const val ALERTS = "trip_alerts"
 
         fun channels(c: Context) {
-            if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, tr("Поездка", "Trip"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+            if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java).run {
+                createNotificationChannel(NotificationChannel(CHANNEL, tr("Поездка", "Trip"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+                createNotificationChannel(NotificationChannel(ALERTS, tr("Важное в пути", "On the way: important"), NotificationManager.IMPORTANCE_HIGH).apply { setShowBadge(false) })
+            }
+        }
+
+        private fun action(c: Context, a: String, code: Int): PendingIntent =
+            PendingIntent.getService(c, code, Intent(c, TripService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)
+
+        /** A pause from the app (#11): the running service hears it too, to redraw its notification. */
+        fun pause(c: Context, on: Boolean) {
+            runCatching { c.startService(Intent(c, TripService::class.java).setAction(if (on) ACTION_PAUSE else ACTION_RESUME)) }
+                .onFailure { val k = c.container; k.scope.launch { if (on) k.game.pause() else k.game.resume() } }
         }
 
         /** [lost]: by metro, the exit wasn't found and the station has to be picked in the app. */
@@ -152,14 +217,18 @@ class TripService : Service() {
             val metro = t != null && Ride.of(t.ride) == Ride.METRO
             val text = when {
                 t == null -> ""
+                !metro && !c.container.feed.enabled() -> tr("Геолокация выключена – включите её, иначе поездка не засчитается", "Location is off – switch it on, or the ride won't count")
+                t.paused -> tr("Пауза · ${fmt1(t.km)} км. Поездка ждёт и продолжится, когда поедете", "Paused · ${fmt1(t.km)} km. The ride waits and goes on once you move")
                 lost -> tr("Не нашёл, где вы вышли. Откройте и выберите станцию", "Couldn't find where you came out. Open and pick the station")
                 metro && t.lastAt == 0L -> tr("Не нашёл вход. Откройте и выберите станцию", "Couldn't find the entrance. Open and pick the station")
                 metro -> tr("GPS спит до выхода. На выходе – «Приехали»", "The GPS sleeps till the exit. Out there – «Arrived»")
                 else -> tr("${fmt1(t.km)} км · ${Ride.of(t.ride).beast.ru} собирает силу дороги", "${fmt1(t.km)} km · your ${Ride.of(t.ride).beast.en.lowercase()} gathers the road's power")
             }
-            val title = if (metro) g.metroStart()?.let { tr("Метро · от «${it.ru}»", "Metro · from ${it.en}") } ?: tr("Метро", "Metro")
+            val title = if (t?.paused == true) tr("Пауза", "Paused") else if (metro) g.metroStart()?.let { tr("Метро · от «${it.ru}»", "Metro · from ${it.en}") } ?: tr("Метро", "Metro")
                 else q?.let { tr("В пути · ${it.ru}", "On the way · ${it.en}") } ?: tr("В пути", "On the way")
-            return base(c).setContentTitle(title).setContentText(text).build()
+            val b = base(c).setContentTitle(title).setContentText(text)
+            if (t != null && !metro) b.addAction(0, if (t.paused) tr("Продолжить", "Go on") else tr("Пауза", "Pause"), action(c, if (t.paused) ACTION_RESUME else ACTION_PAUSE, 2))
+            return b.build()
         }
 
         private fun seekNote(c: Context): Notification =
