@@ -12,7 +12,7 @@ import app.leyline.trip.Geo
  */
 object Folk {
     const val VISITS = 3
-    const val MAX_TAKEN = 3
+    const val MAX_TAKEN = 6     // was 3; a long drive passes many quarters (#19)
     val power = listOf(50, 90, 160)
     /** Of the ingredient the resident's quarter is rich in. */
     val gifts = listOf(1, 2, 3)
@@ -217,20 +217,20 @@ object Folk {
         return when (val a = step(e)?.ask) {
             Ask.Letter -> s.quarters[e.target]?.let { q ->
                 val km = home?.let { Geo.distance(it.lat, it.lon, q.lat, q.lon) / 1000 } ?: 0.0
-                tr("Нажмите «В путь» и проедьте через квартал «${q.ru}» (${fmt1(km)} км отсюда). Письмо отдадут само, а отчитаться можно откуда угодно.",
-                    "Tap «Set off» and ride through «${q.en}» (${fmt1(km)} km from here). The letter delivers itself; report back from anywhere.")
+                tr("Нажмите «В путь» и проедьте через квартал «${q.ru}» (${fmt1(km)} км отсюда). Письмо отдадут само, и благодарность придёт сама.",
+                    "Tap «Set off» and ride through «${q.en}» (${fmt1(km)} km from here). The letter delivers itself, and the thanks come by themselves.")
             }.orEmpty()
             is Ask.Give -> Book.ing(a.ing).let { g ->
-                tr("Соберите: ${g.ru.lowercase()} – ${a.n} шт. ${g.howRu}. Отдать можно здесь, в квартале «${home?.ru}».",
-                    "Gather ${g.en.lowercase()} ×${a.n}. ${g.howEn}. Hand it over here, in «${home?.en}».")
+                tr("Соберите: ${g.ru.lowercase()} – ${a.n} шт. ${g.howRu}. Отдастся само, когда проедете через квартал «${home?.ru}».",
+                    "Gather ${g.en.lowercase()} ×${a.n}. ${g.howEn}. It's handed over by itself when you ride through «${home?.en}».")
             }
-            is Ask.Far -> if (e.arrived) tr("Вы съездили далеко. Теперь вернитесь сюда, в «${home?.ru}», и расскажите.", "You've been far. Now come back here, to «${home?.en}», and tell.")
-                else tr("Проедьте через любой квартал не ближе ${a.km} км отсюда, потом вернитесь сюда, в «${home?.ru}».",
-                    "Ride through any quarter at least ${a.km} km from here, then come back here, to «${home?.en}».")
+            is Ask.Far -> if (e.arrived) tr("Вы съездили далеко. Теперь проедьте через «${home?.ru}» – расскажете на ходу.", "You've been far. Now ride through «${home?.en}» – you'll tell on the way.")
+                else tr("Проедьте через любой квартал не ближе ${a.km} км отсюда, потом проедьте через «${home?.ru}».",
+                    "Ride through any quarter at least ${a.km} km from here, then ride through «${home?.en}».")
             is Ask.Potion -> Book.recipe(a.recipe).let { r ->
-                if (r.id in s.known) tr("Сварите «${r.ru}» в гримуаре и отдайте здесь, в квартале «${home?.ru}».", "Brew «${r.en}» in the grimoire and hand it over here, in «${home?.en}».")
-                else tr("Рецепта «${r.ru}» ещё нет в гримуаре – его находят опытами в котле. Сварите и отдайте здесь, в квартале «${home?.ru}».",
-                    "«${r.en}» isn't in the grimoire yet – recipes are found by experiment in the cauldron. Brew it and hand it over here, in «${home?.en}».")
+                if (r.id in s.known) tr("Сварите «${r.ru}» в гримуаре и проедьте через квартал «${home?.ru}» – зелье отдастся само.", "Brew «${r.en}» in the grimoire and ride through «${home?.en}» – it's handed over by itself.")
+                else tr("Рецепта «${r.ru}» ещё нет в гримуаре – его находят опытами в котле. Сварите и проедьте через квартал «${home?.ru}».",
+                    "«${r.en}» isn't in the grimoire yet – recipes are found by experiment in the cauldron. Brew it and ride through «${home?.en}».")
             }
             null -> ""
         }

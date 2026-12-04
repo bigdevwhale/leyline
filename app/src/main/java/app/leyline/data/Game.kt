@@ -252,6 +252,16 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             s2.copy(folk = Folk.entered(s2, id))
         }
         if (now.trip != null) news.tryEmit(News(if (fresh) tr("Новые земли: ${q.ru}", "New lands: ${q.en}") else q.name, speak = fresh))
+        handIn()
+    }
+
+    /**
+     * Hands in on the way whatever is ready (#17, #19): riding into a resident's quarter with what they asked for is
+     * enough – no stopping, no tapping «Report back» at the wheel. A delivered letter is handed in at once.
+     */
+    private suspend fun handIn() {
+        val s = now
+        for (e in s.folk) if (e.since > 0 && !Folk.done(e) && Folk.ready(s, e)) claimErrand(e.quarter, onTheWay = true)
     }
 
     // ---------- the ride ----------
@@ -273,6 +283,8 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             )
         }
         live.value = Live(fix = live.value.fix, stillSince = t)
+        // setting off from a resident's own quarter with their request ready hands it in right away
+        handIn()
     }
 
     private fun knots(s: State): Set<String> {
@@ -308,7 +320,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
         if (trip != null && s.quarters.isNotEmpty() && (f.accuracy <= 60 || f.simulated) &&
             s.quarters.values.none { Geo.distance(it.lat, it.lon, f.lat, f.lon) < Quarters.GAP }) spawn(f.lat, f.lon)
         if (trip == null) {
-            if (q != null && q.id != s.here) edit { it.copy(here = q.id) }
+            if (q != null && q.id != s.here) { edit { it.copy(here = q.id) }; handIn() }
             ensureKnown()
             return
         }
@@ -904,7 +916,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
     }
 
     /** Reports back: ingredients or the potion are handed over, the reward comes, the next request waits to be taken. */
-    suspend fun claimErrand(quarter: String): Boolean {
+    suspend fun claimErrand(quarter: String, onTheWay: Boolean = false): Boolean {
         var ok = false
         edit { s ->
             val e = Folk.at(s, quarter) ?: return@edit s
@@ -923,7 +935,7 @@ class Game(private val app: Context, val scope: CoroutineScope) {
             val next = e.copy(step = i + 1, since = 0, arrived = false)
             val who = Folk.of(e)
             news.tryEmit(News(if (Folk.done(next)) tr("${who.ru}: «${who.thanksRu}»", "${who.en}: «${who.thanksEn}»")
-                else tr("${who.ru} благодарит: +${Folk.power[i]} силы", "${who.en} thanks you: +${Folk.power[i]} power")))
+                else tr("${who.ru} благодарит: +${Folk.power[i]} силы", "${who.en} thanks you: +${Folk.power[i]} power"), speak = onTheWay))
             val s2 = s.copy(bag = bag, stock = stock, power = s.power + Folk.power[i], seen = s.seen + listOfNotNull(gift),
                 folk = s.folk.map { if (it.quarter == quarter) next else it })
             // a finished story ends with a clue to a recipe

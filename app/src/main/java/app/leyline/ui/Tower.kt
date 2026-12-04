@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -146,6 +147,8 @@ fun Tower(s: State, open: (Over) -> Unit) {
             val y = bob()
             Row(Modifier.fillMaxWidth().height(210.dp), verticalAlignment = Alignment.Bottom) {
                 Box(Modifier.weight(1.3f).fillMaxSize().clickable { Nav.tab = 3 }, contentAlignment = Alignment.BottomCenter) {
+                    // its basket lies right under it, so the beast never hides it (#16)
+                    if ("basket" in s.decor) Pic("decor_basket", Modifier.fillMaxWidth(0.8f).aspectRatio(321f / 260f).offset(y = (-6).dp))
                     Pic(beastPic(s, s.beast), Modifier.fillMaxSize().offset(y = (-y).dp))
                 }
                 val brewable = Book.recipes.any { it.id in s.known && g.canBrew(s, it.id) && !wonderDone(s, it.id) }

@@ -57,6 +57,10 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         go(intent)
+        // debug and demo: `--ez alldecor true` furnishes the tower with every cozy thing, to check how they stand
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("alldecor", false)) { val b = intent.getStringExtra("beast")
+            container.game.write { s -> s.copy(decor = app.leyline.domain.Decors.all.map { d -> d.id }.toSet()).let { s2 -> if (b == null) s2
+                else s2.copy(beast = b, mounts = s2.mounts + (b to (s2.mounts[b] ?: app.leyline.domain.Mount(b)).copy(stage = intent.getIntExtra("stage", 3), lastRide = System.currentTimeMillis()))) } }; return }
         if (!BuildConfig.DEBUG || BuildConfig.DEMO) return
         // debug: `--es trip car|bus|metro` starts a ride, `--ez end true` ends it, `--ei power 500` adds power
         intent.getStringExtra("trip")?.let { app.leyline.trip.TripService.start(this, app.leyline.domain.Ride.of(it)); return }

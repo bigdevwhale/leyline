@@ -65,7 +65,8 @@ fun Room(pic: String, decor: Set<String>, modifier: Modifier = Modifier) {
         val sw = if (w / h > 2f / 3f) w else h * (2f / 3f)
         val sh = sw * 1.5f
         val ox = (w - sw) / 2; val oy = (h - sh) / 2
-        Decors.all.filter { it.id in decor }.sortedBy { it.y }.forEach { d ->
+        // the beast's basket isn't in the room's picture: it lies right under the beast (Tower)
+        Decors.all.filter { it.id in decor && it.id != "basket" }.sortedBy { it.y }.forEach { d ->
             val id = drawableId(d.pic)
             if (id != 0) {
                 val p = painterResource(id)

@@ -322,7 +322,7 @@ fun FolkSheet(s: State, quarter: String, onDismiss: () -> Unit) {
         Text(reward, style = T.small, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(10.dp))
         val ready = Folk.ready(s, e)
-        if (a >= b && !ready) Text(tr("Всё готово – осталось приехать сюда, в «${q?.ru}».", "All done – now just come here, to «${q?.en}»."), style = T.small.copy(color = C.acc), modifier = Modifier.padding(bottom = 6.dp))
+        if (a >= b && !ready) Text(tr("Всё готово – осталось проехать через «${q?.ru}»: отдастся само, останавливаться не нужно.", "All done – just ride through «${q?.en}»: it's handed in by itself, no need to stop."), style = T.small.copy(color = C.acc), modifier = Modifier.padding(bottom = 6.dp))
         Btn(tr("Отчитаться", "Report back"), Modifier.fillMaxWidth(), enabled = ready) { scope.launch { g.claimErrand(quarter) } }
     }
 }

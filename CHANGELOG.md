@@ -6,6 +6,18 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.7.0] - 2026-12-04
+
+### Changed
+- **Requests are handed in on the way (#17, #19).** A resident's request that is ready is handed in by itself as you ride through their quarter – no stop, no tap. One can take up to six requests at once (it was three).
+- **The tower is tidier (#14, #16, #18).** The lamp, the chest and the mushrooms stand on the windowsill and no longer cover the cauldron or the beast; the basket lies under the beast, as its bed.
+
+<!-- tg
+Просьбы жителей теперь сдаются сами, когда проезжаешь через их квартал – останавливаться не нужно
+Можно взять до шести просьб сразу
+Лампа, сундук и грибы переехали на подоконник, корзина – под зверя
+-->
+
 ## [1.6.0] - 2026-12-02
 
 ### Added
