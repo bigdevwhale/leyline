@@ -311,6 +311,7 @@ fun FolkSheet(s: State, quarter: String, onDismiss: () -> Unit) {
             val full = Folk.taken(s) >= Folk.MAX_TAKEN
             Btn(tr("Взяться", "Take it on"), Modifier.fillMaxWidth(), enabled = !full) { scope.launch { g.takeErrand(quarter) } }
             if (full) Text(tr("Сразу можно вести не больше ${Folk.MAX_TAKEN} просьб жителей.", "You can carry at most ${Folk.MAX_TAKEN} residents' errands at once."), style = T.tiny.copy(color = C.bad), modifier = Modifier.padding(top = 4.dp))
+            Reroute(s, e, quarter)
             return@Sheet
         }
         val (a, b) = Folk.progress(s, e)
@@ -324,7 +325,22 @@ fun FolkSheet(s: State, quarter: String, onDismiss: () -> Unit) {
         val ready = Folk.ready(s, e)
         if (a >= b && !ready) Text(tr("Всё готово – осталось проехать через «${q?.ru}»: отдастся само, останавливаться не нужно.", "All done – just ride through «${q?.en}»: it's handed in by itself, no need to stop."), style = T.small.copy(color = C.acc), modifier = Modifier.padding(bottom = 6.dp))
         Btn(tr("Отчитаться", "Report back"), Modifier.fillMaxWidth(), enabled = ready) { scope.launch { g.claimErrand(quarter) } }
+        Reroute(s, e, quarter)
     }
+}
+
+/** A letter to a quarter the player can't get to goes elsewhere (#21); the resident remembers not to send there again. */
+@Composable
+private fun Reroute(s: State, e: app.leyline.data.Errand, quarter: String) {
+    if (!Folk.canReroute(s, e) || e.arrived) return
+    val g = LocalGame
+    val scope = rememberCoroutineScope()
+    val to = s.quarters[Folk.letterTo(s, e)]?.name.orEmpty()
+    Text(tr("Мне туда не попасть – в другой квартал", "I can't get there – another quarter"), style = T.small.copy(color = C.acc),
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).clickable { scope.launch { g.rerouteErrand(quarter) } }.padding(vertical = 6.dp),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    if (to.isNotEmpty()) Text(tr("Тогда «$to» больше не попадётся в письмах этого жителя.", "Then «$to» won't come up in this resident's letters again."), style = T.tiny, modifier = Modifier.fillMaxWidth(),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
 
 /** All residents met, and the book of thanks. */

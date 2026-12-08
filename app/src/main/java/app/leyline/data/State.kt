@@ -85,7 +85,9 @@ data class Trip(
  * [since] is when it was taken (0 – not yet), [target] the letter's quarter, [arrived] – the letter is delivered
  * or the far ride made.
  */
-data class Errand(val quarter: String, val who: Int, val step: Int = 0, val since: Long = 0, val target: String = "", val arrived: Boolean = false)
+data class Errand(val quarter: String, val who: Int, val step: Int = 0, val since: Long = 0, val target: String = "", val arrived: Boolean = false,
+                  /** Quarters the player can't get to (#21): this resident's letters never go there again. */
+                  val skip: List<String> = emptyList())
 
 data class State(
     val onboarded: Boolean = false,
@@ -213,7 +215,9 @@ fun Station.json() = JSONObject().put("ru", ru).put("en", en).put("lat", lat).pu
 fun stationOf(o: JSONObject) = Station(o.str("ru"), o.str("en"), o.getDouble("lat"), o.getDouble("lon"))
 
 fun Errand.json() = JSONObject().put("quarter", quarter).put("who", who).put("step", step).put("since", since).put("target", target).put("arrived", arrived)
-fun errandOf(o: JSONObject) = Errand(o.str("quarter"), o.optInt("who"), o.optInt("step"), o.optLong("since"), o.str("target"), o.optBoolean("arrived"))
+    .put("skip", org.json.JSONArray(skip))
+fun errandOf(o: JSONObject) = Errand(o.str("quarter"), o.optInt("who"), o.optInt("step"), o.optLong("since"), o.str("target"), o.optBoolean("arrived"),
+    o.optJSONArray("skip")?.let { a -> List(a.length()) { a.optString(it) } }.orEmpty())
 
 fun State.json(): JSONObject = JSONObject()
     .put("v", 1).put("onboarded", onboarded).put("homeLat", homeLat).put("homeLon", homeLon)

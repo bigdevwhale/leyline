@@ -51,6 +51,18 @@ class FolkTest {
         assertTrue(Folk.text(s, e).contains(far.name))
     }
 
+    /** A quarter the player can't reach is left out of this resident's letters (#21), and kept so after a reload. */
+    @Test fun unreachableQuarterIsLeftOut() {
+        val e = Errand("1", who { it.steps[0].ask == Folk.Ask.Letter }, since = 1, target = "2")
+        assertTrue(Folk.canReroute(s, e))
+        val moved = e.copy(skip = listOf("2"))
+        assertEquals("3", Folk.pickTarget(s, moved.copy(target = "2")))
+        // nothing left once the only other quarter is out too
+        assertFalse(Folk.canReroute(s, moved.copy(target = "3")))
+        val back = stateOf(s.copy(folk = listOf(moved)).json()).folk.single()
+        assertEquals(listOf("2"), back.skip)
+    }
+
     @Test fun ingredientsOnlyInTheResidentsQuarter() {
         val e = Errand("1", who { (it.steps[0].ask as? Folk.Ask.Give)?.ing == "copper" }, since = 1)
         val rich = s.copy(bag = mapOf("copper" to 3), folk = listOf(e))

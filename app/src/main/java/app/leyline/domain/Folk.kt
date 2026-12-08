@@ -170,13 +170,23 @@ object Folk {
         return s.copy(folk = s.folk + add)
     }
 
-    /** Where a letter goes: another quarter 2–8 km away, any one if none is; never the last one again. */
+    /** Where a letter goes: another quarter 2–8 km away, any one if none is; never the last one again, nor one the player can't reach. */
     fun pickTarget(s: State, e: Errand): String {
         val home = s.quarters[e.quarter] ?: return ""
-        val others = s.quarters.values.filter { it.id != home.id && it.id != e.target }.sortedBy { it.id }
+        val others = s.quarters.values.filter { it.id != home.id && it.id != e.target && it.id !in e.skip }.sortedBy { it.id }
         if (others.isEmpty()) return ""
         val near = others.filter { Geo.distance(home.lat, home.lon, it.lat, it.lon) in 2000.0..8000.0 }.ifEmpty { others }
-        return near[Rand(hash("letter:${e.quarter}:${e.step}")).int(near.size)].id
+        return near[Rand(hash("letter:${e.quarter}:${e.step}:${e.skip.size}")).int(near.size)].id
+    }
+
+    /** The quarter the current letter goes to: fixed once taken, foreseen before. */
+    fun letterTo(s: State, e: Errand): String = if (e.since > 0) e.target else pickTarget(s, e)
+
+    /** Another quarter can be chosen for the letter: one is left after leaving this one out. */
+    fun canReroute(s: State, e: Errand): Boolean {
+        if (step(e)?.ask != Ask.Letter) return false
+        val now = letterTo(s, e).ifEmpty { return false }
+        return s.quarters.keys.any { it != e.quarter && it != now && it !in e.skip }
     }
 
     /** A ride entered quarter [id]: a letter for it is delivered, a far request is met far enough away. */

@@ -898,6 +898,17 @@ class Game(private val app: Context, val scope: CoroutineScope) {
     // ---------- the residents ----------
 
     /** Takes the resident's current request; a letter gets its quarter now (the one its words already name). */
+    /** The player can't get to the letter's quarter (#21): it is left out for this resident, and the letter goes elsewhere. */
+    suspend fun rerouteErrand(quarter: String) = edit { s ->
+        val e = Folk.at(s, quarter) ?: return@edit s
+        if (!Folk.canReroute(s, e)) return@edit s
+        val bad = Folk.letterTo(s, e)
+        var e2 = e.copy(skip = e.skip + bad)
+        // a taken letter needs its new address now; an untaken one has it worked out when shown
+        if (e.since > 0) e2 = e2.copy(target = Folk.pickTarget(s, e2.copy(target = bad)), arrived = false)
+        s.copy(folk = s.folk.map { if (it.quarter == quarter) e2 else it })
+    }
+
     suspend fun takeErrand(quarter: String): Boolean {
         var ok = false
         edit { s ->

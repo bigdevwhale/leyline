@@ -117,17 +117,17 @@ class Decor(val id: String, val ru: String, val en: String, val needs: Map<Strin
 object Decors {
     val all = listOf(
         Decor("garland", "Гирлянда звёзд", "Star garland", mapOf("moon" to 3, "wax" to 2), 60, 0.5f, 0.262f, 0.4f),
-        Decor("lamp", "Бумажный фонарь", "Paper lantern", mapOf("wax" to 3, "sun" to 1), 40, 0.215f, 0.483f, 0.07f),
-        Decor("books", "Стопка книг со свечой", "Books with a candle", mapOf("ink" to 3, "dust" to 1), 50, 0.8f, 0.645f, 0.1f),
+        Decor("lamp", "Бумажный фонарь", "Paper lantern", mapOf("wax" to 3, "sun" to 1), 40, 0.29f, 0.481f, 0.07f),
+        Decor("books", "Стопка книг со свечой", "Books with a candle", mapOf("ink" to 3, "dust" to 1), 50, 0.885f, 0.665f, 0.1f),
         Decor("basket", "Лежанка зверя", "Beast's basket", mapOf("resin" to 3, "copper" to 2), 60, 0.4f, 0.63f, 0.17f),
         Decor("mushrooms", "Горшок светящихся грибов", "Glowing mushrooms", mapOf("mist" to 3, "resin" to 2), 70, 0.605f, 0.483f, 0.085f),
         Decor("teatable", "Чайный столик", "Tea table", mapOf("copper" to 4, "storm" to 2), 90, 0.56f, 0.625f, 0.14f),
         Decor("mobile", "Подвеска с лунами", "Moon mobile", mapOf("moon" to 4, "feather" to 2), 100, 0.705f, 0.33f, 0.11f),
         Decor("cage", "Клетка с огоньком", "Wisp cage", mapOf("spark" to 3, "wind" to 3), 110, 0.295f, 0.345f, 0.10f),
         Decor("ball", "Хрустальный шар", "Crystal ball", mapOf("shard" to 2, "ink" to 2, "moon" to 2), 140, 0.5f, 0.425f, 0.075f),
-        Decor("chest", "Сундук с пледом", "Blanket chest", mapOf("stone" to 5, "dust" to 3), 150, 0.335f, 0.483f, 0.12f),
-        Decor("telescope", "Телескоп", "Telescope", mapOf("shard" to 3, "spark" to 3, "dawn" to 2), 200, 0.67f, 0.59f, 0.13f),
-        Decor("clock", "Лунные часы", "Moon clock", mapOf("frost" to 2, "dust" to 4, "lily" to 2), 250, 0.8f, 0.575f, 0.085f),
+        Decor("chest", "Сундук с пледом", "Blanket chest", mapOf("stone" to 5, "dust" to 3), 150, 0.395f, 0.481f, 0.1f),
+        Decor("telescope", "Телескоп", "Telescope", mapOf("shard" to 3, "spark" to 3, "dawn" to 2), 200, 0.66f, 0.615f, 0.13f),
+        Decor("clock", "Лунные часы", "Moon clock", mapOf("frost" to 2, "dust" to 4, "lily" to 2), 250, 0.79f, 0.625f, 0.105f),
     )
     val byId = all.associateBy { it.id }
 

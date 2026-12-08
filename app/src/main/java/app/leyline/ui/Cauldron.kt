@@ -72,7 +72,9 @@ fun Room(pic: String, decor: Set<String>, modifier: Modifier = Modifier) {
                 val p = painterResource(id)
                 val dw = sw * d.w
                 val dh = dw * (p.intrinsicSize.height / p.intrinsicSize.width)
-                val top = oy + sh * d.y - dh
+                // the night room is painted with its desk higher than the day's windowsill (#20): what stands on it rises with it
+                val y = if (pic.endsWith("_night") && d.id in ON_SILL) d.y - NIGHT_SILL_RISE else d.y
+                val top = oy + sh * y - dh
                 val left = ox + sw * d.x - dw / 2
                 val hanging = d.id in HANGING
                 // a soft halo behind what gives light
@@ -94,6 +96,9 @@ fun Room(pic: String, decor: Set<String>, modifier: Modifier = Modifier) {
 }
 
 private val HANGING = setOf("garland", "mobile", "cage")
+/** What stands on the windowsill by day, on the desk by night. */
+private val ON_SILL = setOf("lamp", "mushrooms", "ball", "chest")
+private const val NIGHT_SILL_RISE = 0.056f
 private val GLOWING = setOf("garland", "lamp", "ball", "cage", "mushrooms", "books")
 private val OUTLINE = listOf(1f to 0f, -1f to 0f, 0f to 1f, 0f to -1f, 0.7f to 0.7f, -0.7f to 0.7f, 0.7f to -0.7f, -0.7f to -0.7f)
 

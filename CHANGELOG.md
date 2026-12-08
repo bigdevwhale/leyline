@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.8.0] - 2026-12-08
+
+### Added
+- **A letter to a quarter you can't reach goes elsewhere (#21):** «I can't get there – another quarter» under a resident's letter request, before or after taking it; that resident never names the quarter again.
+
+### Fixed
+- **Tower things stand where they belong (#20):** at night the room's desk is higher than the day's windowsill, so the lantern, chest, ball and mushrooms rise onto it; the clock and telescope stand on the floor, the clock taller than the telescope, the chest smaller, the books by the right-hand shelves.
+
+<!-- tg
+Если в квартал из письма никак не попасть – «Мне туда не попасть»: житель отправит письмо в другой и больше туда не попросит
+Вещи в башне стоят на своих местах: ночью на столе, часы и телескоп на полу
+-->
+
 ## [1.7.0] - 2026-12-04
 
 ### Changed
