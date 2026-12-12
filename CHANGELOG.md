@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.8.1] - 2026-12-12
+
+### Fixed
+- **The «Brew» button hid the stock (#23):** in the Grimoire's recipes the number of potions you already have sat where the button goes and vanished whenever a recipe could be brewed. Now «×2» is a badge on the bottle itself and always shows.
+
+<!-- tg
+В гримуаре кнопка «Сварить» больше не закрывает, сколько зелий уже есть: число теперь прямо на бутылочке
+-->
+
 ## [1.8.0] - 2026-12-08
 
 ### Added

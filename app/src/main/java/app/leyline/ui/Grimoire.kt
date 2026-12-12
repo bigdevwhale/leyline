@@ -135,15 +135,21 @@ private fun Recipes(s: State, open: (Over) -> Unit) {
                 val done = wonderDone(s, r.id)
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(C.paper).clickable { open(Over.Recipe(r.id)) }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Pic(if (known) r.pic else "pot_unknown", Modifier.size(46.dp), alpha = if (known) 1f else 0.6f)
-                    Spacer(Modifier.width(10.dp))
+                    // how many are in stock sits on the bottle itself (#23), so the «Brew» button never hides it
+                    Box(Modifier.size(50.dp)) {
+                        Pic(if (known) r.pic else "pot_unknown", Modifier.size(46.dp), alpha = if (known) 1f else 0.6f)
+                        (s.stock[r.id] ?: 0).takeIf { it > 0 }?.let { n ->
+                            Text("×$n", style = T.tiny.copy(color = C.paper, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                                modifier = Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(50)).background(C.ink).padding(horizontal = 5.dp, vertical = 1.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(if (known) r.name else tr("Неизвестный рецепт", "Unknown recipe"), style = T.bodyB)
                         if (known) Needs(s, r) else Text(tr("Откроется, когда соберёте всё, что в него идёт", "Opens once you've gathered all it needs"), style = T.tiny)
                     }
                     if (known && !done && g.canBrew(s, r.id)) Btn(tr("Сварить", "Brew"), small = true) { scope.launch { g.brew(r.id) } }
                     else if (done) Text(tr("готово", "done"), style = T.smallB.copy(color = C.teal))
-                    else (s.stock[r.id] ?: 0).takeIf { it > 0 }?.let { Text("×$it", style = T.smallB) }
                 }
             }
             // pages not found yet that a spirit, a beast or a resident gave a clue to
