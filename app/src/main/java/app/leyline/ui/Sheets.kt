@@ -3,6 +3,7 @@ package app.leyline.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import app.leyline.data.News
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -353,13 +354,67 @@ fun SettingsSheet(s: State, onDismiss: () -> Unit) {
                 if (f != null) c.game.settle(f.lat, f.lon, Ride.of(s.ride))
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
+        Backup(s)
+        Spacer(Modifier.height(16.dp))
         Btn(if (sure == 0) tr("Начать заново", "Start over") else tr("Точно? Всё будет стёрто", "Sure? Everything will be erased"), Modifier.fillMaxWidth(), color = if (sure == 0) C.paper2 else C.bad, ink = if (sure == 0) C.bad else Color.White, small = true) {
             if (sure == 0) sure = 1 else scope.launch { c.game.reset(); onDismiss() }
         }
         Spacer(Modifier.height(10.dp))
         Text(tr("Карта – © участники OpenStreetMap, погода – Open-Meteo. Тропы силы ничего не отправляют о вас: всё хранится на телефоне.",
             "Map – © OpenStreetMap contributors, weather – Open-Meteo. Leyline sends nothing about you: everything stays on the phone."), style = T.tiny)
+    }
+}
+
+/**
+ * Save and load a copy (#23): the whole game in one file the user keeps where they like, to move to a new phone
+ * or to keep it safe. Loading replaces the progress, so it asks first and says what's in the copy.
+ */
+@Composable
+private fun Backup(s: State) {
+    val ctx = LocalContext.current
+    val c = ctx.container
+    val scope = rememberCoroutineScope()
+    var pending by remember { mutableStateOf<State?>(null) }
+    val save = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openOutputStream(uri, "w")!!.use { it.write(c.game.backup().toByteArray()) } }.isSuccess }
+            c.game.news.tryEmit(News(if (ok) tr("Копия сохранена", "The copy is saved") else tr("Не удалось сохранить копию", "Couldn't save the copy")))
+        }
+    }
+    val load = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull() }
+            val b = text?.let { c.game.readBackup(it) }
+            if (b == null) c.game.news.tryEmit(News(tr("Это не копия Троп силы", "That isn't a Leyline copy"))) else pending = b
+        }
+    }
+    Text(tr("Резервная копия", "Backup"), style = T.h3)
+    Text(tr("Весь прогресс – кварталы, звери, зелья, гримуар и поездки – в одном файле. Пригодится при переезде на новый телефон.",
+        "All your progress – quarters, beasts, potions, the grimoire and the trips – in one file. Handy when moving to a new phone."), style = T.small)
+    Spacer(Modifier.height(6.dp))
+    val b = pending
+    if (b == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Btn(tr("Сохранить копию", "Save a copy"), Modifier.weight(1f), color = C.paper2, ink = C.ink, small = true) {
+            save.launch("leyline-" + java.time.LocalDate.now() + ".json") }
+        Btn(tr("Загрузить копию", "Load a copy"), Modifier.weight(1f), color = C.paper2, ink = C.ink, small = true) {
+            if (s.trip != null) c.game.news.tryEmit(News(tr("Сначала закончите поездку", "Finish the ride first"))) else load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+    } else Column(Modifier.fillMaxWidth().framed(16.dp).padding(12.dp)) {
+        val last = b.trips.maxOfOrNull { it.start }?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+        Text(tr("В копии", "In the copy"), style = T.bodyB)
+        Text(tr("кварталов: ${b.quarters.size} · поездок: ${b.trips.size} · сила: ${b.power}", "quarters: ${b.quarters.size} · trips: ${b.trips.size} · power: ${b.power}") +
+            (last?.let { tr(" · последняя поездка $it", " · last trip $it") } ?: ""), style = T.small)
+        Spacer(Modifier.height(4.dp))
+        Text(tr("Сейчас: кварталов ${s.quarters.size}, поездок ${s.trips.size}. Текущий прогресс заменится копией.",
+            "Now: ${s.quarters.size} quarters, ${s.trips.size} trips. The current progress will be replaced by the copy."), style = T.small.copy(color = C.bad))
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Btn(tr("Заменить", "Replace"), Modifier.weight(1f), small = true) {
+                scope.launch { val ok = c.game.restore(b); pending = null
+                    c.game.news.tryEmit(News(if (ok) tr("Копия загружена", "The copy is loaded") else tr("Сначала закончите поездку", "Finish the ride first"))) } }
+            Ghost(tr("Отмена", "Cancel")) { pending = null }
+        }
     }
 }
 

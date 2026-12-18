@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.9.0] - 2026-12-18
+
+### Added
+- **Backup (#23):** «Save a copy» and «Load a copy» in Settings. The whole game – quarters, beasts, potions, the grimoire, trips – goes into one file you keep where you like. Loading shows what the copy holds against what you have now and asks before replacing; it waits until a ride is over, and the paired car stays this phone's own.
+
+<!-- tg
+Прогресс теперь можно сохранить в файл и загрузить обратно – в настройках, «Резервная копия»
+Пригодится при переезде на новый телефон: перед загрузкой видно, что лежит в копии
+-->
+
 ## [1.8.1] - 2026-12-12
 
 ### Fixed

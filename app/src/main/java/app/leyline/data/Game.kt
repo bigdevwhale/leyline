@@ -75,6 +75,8 @@ class News(val text: String, val speak: Boolean = false)
  * The whole game: one state, saved as JSON after every change, and the rules that change it. Writes go
  * through one lock, so the GPS, the cauldron and the trip's end never step on each other.
  */
+private const val BACKUP_MARK = "leylineBackup"
+
 class Game(private val app: Context, val scope: CoroutineScope) {
     private val file = File(app.filesDir, "leyline.json")
     private val lock = Mutex()
@@ -980,6 +982,27 @@ class Game(private val app: Context, val scope: CoroutineScope) {
     }
 
     suspend fun reset() = edit { State(theme = it.theme, voice = it.voice) }
+
+    // ---------- the backup (#23) ----------
+
+    /** The whole game as a file: the same JSON it is kept in, marked so a stranger's file isn't taken for it. */
+    fun backup(): String = now.json().put(BACKUP_MARK, 1).toString()
+
+    /** What a backup file holds, or null when it isn't one of ours. */
+    fun readBackup(text: String): State? = runCatching {
+        val o = JSONObject(text)
+        if (!o.has(BACKUP_MARK)) null else stateOf(o)
+    }.getOrNull()
+
+    /**
+     * Puts a backup in place of everything. Not during a ride; the car stays this phone's own, a paired car's
+     * address means nothing on another phone.
+     */
+    suspend fun restore(b: State): Boolean {
+        if (now.trip != null) return false
+        edit { cur -> b.copy(trip = null, btAddr = cur.btAddr, btName = cur.btName) }
+        return true
+    }
 
     // ---------- the spirits ----------
 
